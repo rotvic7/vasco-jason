@@ -3,7 +3,7 @@
 param(
     [Parameter(Mandatory=$true)][string]$Jogo,
     [Parameter(Mandatory=$true)][string]$WardrobeExe,
-    [ValidateSet('preta','branca','amarela')][string]$Camisa,
+    [ValidateSet('preta','branca')][string]$Camisa,
     [switch]$SomentePreparar
 )
 
@@ -12,10 +12,6 @@ $vrock = @{ '896dc4c8d20096b3' = @('decorations_3_3.ttpf',897) }
 $camisas = @{
     preta   = @{ Versao = '2.1'; Recorte = $true;  Arquivos = $vrock }
     branca  = @{ Versao = '2.2'; Recorte = $true;  Arquivos = $vrock }
-    amarela = @{ Versao = '2.2'; Recorte = $false; Arquivos = @{
-        '598539cbaacf851f' = @('decorations_3_3.ttpf',581)
-        '48c0021f67978d21' = @('decorations_1_3.ttpf',506)
-    } }
 }
 if (-not $Camisa) {
     $achadas = @($camisas.Keys | Where-Object {
