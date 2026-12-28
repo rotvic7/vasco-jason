@@ -3,13 +3,28 @@
 param(
     [Parameter(Mandatory=$true)][string]$Jogo,
     [Parameter(Mandatory=$true)][string]$WardrobeExe,
+    [ValidateSet('preta','branca','amarela')][string]$Camisa,
     [switch]$SomentePreparar
 )
 
 $ErrorActionPreference = 'Stop'
-$Camisa = 'Vasco-Jason'
-$VersaoPacote = '2.1'
-$arquivos = @{ '896dc4c8d20096b3' = @('decorations_3_3.ttpf',897) }
+$vrock = @{ '896dc4c8d20096b3' = @('decorations_3_3.ttpf',897) }
+$camisas = @{
+    preta   = @{ Versao = '2.1'; Recorte = $true;  Arquivos = $vrock }
+    branca  = @{ Versao = '2.2'; Recorte = $true;  Arquivos = $vrock }
+    amarela = @{ Versao = '2.2'; Recorte = $false; Arquivos = @{
+        '598539cbaacf851f' = @('decorations_3_3.ttpf',581)
+        '48c0021f67978d21' = @('decorations_1_3.ttpf',506)
+    } }
+}
+if (-not $Camisa) {
+    $achadas = @($camisas.Keys | Where-Object {
+        Test-Path -LiteralPath (Join-Path $PSScriptRoot "Pacotes\Vasco-Jason-$_-v$($camisas[$_].Versao).zip")
+    })
+    $Camisa = if ($achadas.Count -eq 1) { $achadas[0] } else { 'preta' }
+}
+$VersaoPacote = $camisas[$Camisa].Versao
+$arquivos = $camisas[$Camisa].Arquivos
 
 function Confirmar-JogoFechado {
     if (Get-Process -Name vodka,game_scarlett_master,larp -ErrorAction SilentlyContinue) {
@@ -45,12 +60,12 @@ $peds = Join-Path $raizJogo 'data\ttdb\peds'
 if (-not (Test-Path -LiteralPath $peds -PathType Container)) {
     throw 'Informe a pasta do jogo que contem data\ttdb\peds.'
 }
-$pacote = Join-Path $PSScriptRoot 'Pacotes\Vasco-Jason-preta-v2.1.zip'
+$pacote = Join-Path $PSScriptRoot "Pacotes\Vasco-Jason-$Camisa-v$VersaoPacote.zip"
 if (-not (Test-Path -LiteralPath $pacote -PathType Leaf)) {
     throw "Pacote nao encontrado: $pacote"
 }
 $stamp = Get-Date -Format 'yyyyMMdd-HHmmss-fff'
-$trabalho = Join-Path $peds "$Camisa-$stamp"
+$trabalho = Join-Path $peds "Vasco-Jason-$Camisa-$stamp"
 New-Item -ItemType Directory -Path $trabalho | Out-Null
 $extracao = Join-Path $trabalho 'Pacote'
 Expand-Archive -LiteralPath $pacote -DestinationPath $extracao
@@ -58,7 +73,7 @@ $lista = Get-Content -Raw -LiteralPath (Join-Path $extracao 'vicerpf-mod.json') 
 if ($lista.build -ne '1.0.2.1') { throw 'Pacote de outra build.' }
 if ($lista.version -ne $VersaoPacote) { throw "Pacote de versao diferente de $VersaoPacote." }
 if ($lista.author -ne 'rotvic7') { throw 'Autor inesperado no pacote.' }
-if (@($lista.files).Count -ne 1) { throw 'O pacote deve conter exatamente uma textura.' }
+if (@($lista.files).Count -ne $arquivos.Count) { throw 'Quantidade de texturas inesperada no pacote.' }
 $alteracoes = @(foreach ($member in $lista.files) {
     $name = [IO.Path]::GetFileNameWithoutExtension($member)
     if (-not $arquivos.ContainsKey($name)) { throw "Textura desconhecida $member" }
@@ -82,17 +97,19 @@ $alteracoes = @(foreach ($member in $lista.files) {
         Backup = (Join-Path $trabalho "$($ref[0]).original")
     }
 })
-$data = Join-Path $raizJogo 'data.rpf'
-$hashData = (Get-FileHash -LiteralPath $data).Hash
-$dataPronta = Join-Path $trabalho 'data.rpf.pronto'
-& python (Join-Path $PSScriptRoot 'preparar-recorte.py') $data $dataPronta
-if ($LASTEXITCODE -ne 0) { throw 'Falha na preparacao de data.rpf.' }
-$alteracoes += [pscustomobject]@{
-    Original = $data
-    ShaOriginal = $hashData
-    Pronto = $dataPronta
-    ShaPronto = (Get-FileHash -LiteralPath $dataPronta).Hash
-    Backup = (Join-Path $trabalho 'data.rpf.original')
+if ($camisas[$Camisa].Recorte) {
+    $data = Join-Path $raizJogo 'data.rpf'
+    $hashData = (Get-FileHash -LiteralPath $data).Hash
+    $dataPronta = Join-Path $trabalho 'data.rpf.pronto'
+    & python (Join-Path $PSScriptRoot 'preparar-recorte.py') $data $dataPronta
+    if ($LASTEXITCODE -ne 0) { throw 'Falha na preparacao de data.rpf.' }
+    $alteracoes += [pscustomobject]@{
+        Original = $data
+        ShaOriginal = $hashData
+        Pronto = $dataPronta
+        ShaPronto = (Get-FileHash -LiteralPath $dataPronta).Hash
+        Backup = (Join-Path $trabalho 'data.rpf.original')
+    }
 }
 if ($SomentePreparar) {
     Write-Host "Textura preparada e verificada em $trabalho. O jogo nao foi alterado."
@@ -118,4 +135,4 @@ try {
     }
     throw
 }
-Write-Host "Camisa preta do Vasco instalada. Copia do que havia antes em $trabalho."
+Write-Host "Camisa $Camisa do Vasco instalada. Copia do que havia antes em $trabalho."
