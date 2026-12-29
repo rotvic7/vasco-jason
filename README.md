@@ -3,7 +3,7 @@
 | Preta, T. MENDES 23 | Branca, SOSA 5 |
 |---|---|
 | ![Camisa preta do Vasco, frente e costas](camisa-preta.png) | ![Camisa branca do Vasco, frente e costas](camisa-branca.png) |
-| [**Baixar a preta**](https://github.com/rotvic7/vasco-jason/releases/download/v2.3/Camisa-Vasco-preta.zip) | [**Baixar a branca**](https://github.com/rotvic7/vasco-jason/releases/download/v2.3/Camisa-Vasco-branca.zip) |
+| [**Baixar a preta**](https://github.com/rotvic7/vasco-jason/releases/download/v2.4/Camisa-Vasco-preta.zip) | [**Baixar a branca**](https://github.com/rotvic7/vasco-jason/releases/download/v2.4/Camisa-Vasco-branca.zip) |
 
 As duas são para o Jason.
 
@@ -34,16 +34,19 @@ powershell -ExecutionPolicy Bypass -File ".\Instalar Vasco.ps1" -Jogo "D:\GTA VI
 
 ## Onde achar no jogo
 
-Com o Jason, vista a **Vintage V-Rock T-Shirt (Faded Black)**. Ela é vendida na loja Bargain World.
+Com o Jason, vista:
 
-A preta e a branca usam essa mesma peça, então fica só a última que você instalar. Para trocar, instale a outra.
+- **Preta:** Faded Flamingos T-Shirt (Stained White Heather Melange)
+- **Branca:** Vintage V-Rock T-Shirt (Faded Black)
+
+Cada camisa usa uma peça diferente, então dá para ter as duas ao mesmo tempo. Instale uma de cada vez.
 
 ## Como desfazer
 
 O instalador guarda os arquivos de antes em `data\ttdb\peds`, em uma pasta com nome `Vasco-Jason-...`.
 
 1. Feche o jogo e o launcher.
-2. Copie `decorations_3_3.ttpf.original` para `data\ttdb\peds`, no lugar de `decorations_3_3.ttpf`.
+2. Copie `decorations_2_3.ttpf.original` para `data\ttdb\peds`, no lugar de `decorations_2_3.ttpf` (preta), ou `decorations_3_3.ttpf.original` para `data\ttdb\peds`, no lugar de `decorations_3_3.ttpf` (branca).
 3. Copie `data.rpf.original` para a pasta do jogo, no lugar de `data.rpf`.
 
-Se você instalou as duas camisas, use a pasta mais antiga para voltar à peça original.
+Se você instalou as duas camisas, desfaça primeiro a última que instalou.

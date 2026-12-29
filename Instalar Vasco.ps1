@@ -8,10 +8,9 @@ param(
 )
 
 $ErrorActionPreference = 'Stop'
-$vrock = @{ '896dc4c8d20096b3' = @('decorations_3_3.ttpf',897) }
 $camisas = @{
-    preta   = @{ Versao = '2.1'; Recorte = $true;  Arquivos = $vrock }
-    branca  = @{ Versao = '2.2'; Recorte = $true;  Arquivos = $vrock }
+    preta   = @{ Versao = '2.4'; Recorte = $true;  Arquivos = @{ '5e4cd7e0d0ea1952' = @('decorations_2_3.ttpf',604) } }
+    branca  = @{ Versao = '2.4'; Recorte = $true;  Arquivos = @{ '896dc4c8d20096b3' = @('decorations_3_3.ttpf',897) } }
 }
 if (-not $Camisa) {
     $achadas = @($camisas.Keys | Where-Object {
@@ -97,7 +96,7 @@ if ($camisas[$Camisa].Recorte) {
     $data = Join-Path $raizJogo 'data.rpf'
     $hashData = (Get-FileHash -LiteralPath $data).Hash
     $dataPronta = Join-Path $trabalho 'data.rpf.pronto'
-    & python (Join-Path $PSScriptRoot 'preparar-recorte.py') $data $dataPronta
+    & python (Join-Path $PSScriptRoot 'preparar-recorte.py') $data $dataPronta $Camisa
     if ($LASTEXITCODE -ne 0) { throw 'Falha na preparacao de data.rpf.' }
     $alteracoes += [pscustomobject]@{
         Original = $data

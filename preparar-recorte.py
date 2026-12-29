@@ -7,12 +7,16 @@ from pathlib import Path
 
 import zopfli.zlib
 
-OFFSET, LENGTH = 0x1AE87E80, 7981
-RECORD = 37860
-FIELDS = {28: (1.03989, 1), 48: (3.414298, 1), 60: (-.009511, 0), 64: (-1.503317, 0)}
+# camisa: (nome da peca, posicao em data.rpf, tamanho, registro, id, campos)
+PECAS = {
+    "branca": ("Vintage V-Rock", 0x1AE87E80, 7981, 37860, 0x603CE4FC,
+               {28: (1.03989, 1), 48: (3.414298, 1), 60: (-.009511, 0), 64: (-1.503317, 0)}),
+    "preta": ("Faded Flamingos", 0x1AE8DE10, 7957, 7012, 0xC55DE1A2,
+              {28: (1.934236, 1), 48: (1.934236, 1), 60: (.038, 0), 64: (-.738, 0)}),
+}
 
 
-def same_length_zlib(raw):
+def same_length_zlib(raw, LENGTH):
     for passes in (2, 4, 8, 15, 30, 60, 100):
         packed = zopfli.zlib.compress(raw, numiterations=passes)
         gap = LENGTH - len(packed)
@@ -29,21 +33,22 @@ def same_length_zlib(raw):
     raise ValueError("O registro recomprimido não cabe no espaço original.")
 
 
-def stage(source, target):
+def stage(source, target, camisa):
+    PECA, OFFSET, LENGTH, RECORD, ID, FIELDS = PECAS[camisa]
     with source.open("rb") as src:
         src.seek(OFFSET)
         block = src.read(LENGTH)
         original = zlib.decompress(block)
-        if len(original) != 65536 or struct.unpack_from("<I", original, RECORD)[0] != 0x603CE4FC:
-            raise ValueError("Registro da Vintage V-Rock incompatível.")
+        if len(original) != 65536 or struct.unpack_from("<I", original, RECORD)[0] != ID:
+            raise ValueError(f"Registro da {PECA} incompatível.")
         revised = bytearray(original)
         for field,(before,after) in FIELDS.items():
             p=RECORD+field
             current=struct.unpack_from("<f",original,p)[0]
-            if abs(current-before)>1e-6 and abs(current-after)>1e-6:
+            if abs(current-before)>1e-5 and abs(current-after)>1e-5:
                 raise ValueError(f"Recorte incompatível no campo {field}.")
             struct.pack_into("<f",revised,p,after)
-        result=block if revised==original else same_length_zlib(bytes(revised))
+        result=block if revised==original else same_length_zlib(bytes(revised), LENGTH)
         reader=zlib.decompressobj()
         if len(result)!=LENGTH or reader.decompress(result)!=revised or not reader.eof or reader.unused_data:
             raise ValueError("Falha ao verificar o registro preparado.")
@@ -53,10 +58,10 @@ def stage(source, target):
     with target.open("r+b") as dst:
         dst.seek(OFFSET)
         dst.write(result)
-    print("Recorte da Vintage V-Rock preparado e verificado.")
+    print(f"Recorte da {PECA} preparado e verificado.")
 
 
 if __name__=="__main__":
-    if len(sys.argv)!=3:
-        raise SystemExit("Uso: python preparar-recorte.py data.rpf arquivo-saida.rpf")
-    stage(Path(sys.argv[1]),Path(sys.argv[2]))
+    if len(sys.argv)!=4 or sys.argv[3] not in PECAS:
+        raise SystemExit("Uso: python preparar-recorte.py data.rpf arquivo-saida.rpf preta|branca")
+    stage(Path(sys.argv[1]),Path(sys.argv[2]),sys.argv[3])
